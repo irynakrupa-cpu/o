@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SugarSwipe - Десертний Tinder</title>
+    <style>
+        :root {
+            --pink-gradient: linear-gradient(180deg, #ffafbd 0%, #ffc3a0 100%);
+            --sweet-accent: linear-gradient(45deg, #f093fb 0%, #f5576c 100%);
+            --shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--pink-gradient);
+            overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        /* --- ЕКРАН СВАЙПІВ --- */
+        #swipe-screen {
+            position: relative;
+            width: 100%; max-width: 400px; height: 95vh;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .card-stack {
+            position: relative;
+            width: 90%; height: 75%;
+            margin-top: 20px;
+        }
+
+        .card {
+            position: absolute;
+            width: 100%; height: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            background: white;
+            box-shadow: var(--shadow);
+            cursor: grab;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
+        }
+
+        .card img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+        }
+
+        /* Кнопки керування */
+        .controls {
+            display: flex; gap: 20px; align-items: center;
+            margin-top: auto; padding-bottom: 30px;
+        }
+
+        .btn {
+            background: white; border: none; border-radius: 50%;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            cursor: pointer; display: flex; justify-content: center; align-items: center;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .btn:active { transform: scale(0.8); }
+
+        .btn-cross { width: 65px; height: 65px; color: #ff4d4d; font-size: 24px; }
+        .btn-heart { width: 65px; height: 65px; color: #2ecc71; font-size: 24px; }
+        .btn-star { width: 50px; height: 50px; color: #3498db; font-size: 20px; }
+
+        /* --- СПИСОК ПОКУПОК --- */
+        #shopping-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.4);
+            display: none; justify-content: center; align-items: center;
+            z-index: 100; backdrop-filter: blur(5px);
+        }
+
+        #shopping-list {
+            width: 90%; max-width: 380px; height: 80vh;
+            background: #fdfbfb; border-radius: 30px;
+            padding: 20px; position: relative;
+            display: flex; flex-direction: column;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+        }
+
+        .grid-container {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 12px; overflow-y: auto; padding-bottom: 100px;
+        }
+
+        .product-card {
+            background: white; border-radius: 15px; overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05); text-align: center;
+        }
+
+        .product-card img { width: 100%; height: 110px; object-fit: cover; }
+        .product-card h4 { font-size: 13px; margin: 8px 0 2px; color: #444; }
+        .product-card p { font-size: 14px; font-weight: bold; color: #f5576c; margin-bottom: 8px; }
+
+        .btn-insights {
+            position: absolute; bottom: 20px; left: 50%;
+            transform: translateX(-50%);
+            background: var(--sweet-accent); color: white;
+            border: none; padding: 16px 45px; border-radius: 50px;
+            font-size: 16px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 10px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        /* --- АНІМАЦІЇ ТА ЕФЕКТИ --- */
+        .flash-red { animation: flash-red-anim 0.5s forwards; }
+        @keyframes flash-red-anim {
+            0% { background: var(--pink-gradient); }
+            50% { background: #ff7675; }
+            100% { background: var(--pink-gradient); }
+        }
+
+        .heart-pulse { animation: pulse-anim 0.4s; }
+        @keyframes pulse-anim {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4); }
+            100% { transform: scale(1); }
+        }
+
+        /* Фінальна анімація */
+        #confetti-container {
+            position: fixed; inset: 0; pointer-events: none; z-index: 1000;
+        }
+
+        .dessert-box {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+            width: 150px; height: 150px; background: #ff85a2;
+            border-radius: 20px; z-index: 1001;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        .checkmark { font-size: 80px; color: #2ecc71; opacity: 0; }
+
+    </style>
+</head>
+<body id="main-body">
+
+    <div id="swipe-screen">
+        <div class="card-stack" id="stack">
+            <div class="card"><img src="https://i.ibb.co/B2SJhK5X/IMG-3002.jpg"></div>
+            <div class="card"><img src="https://i.ibb.co/Lz4s09Q7/IMG-3017.jpg"></div>
+            <div class="card"><img src="https://i.ibb.co/6c0k7syq/IMG-3016.jpg"></div>
+            <div class="card"><img src="https://i.ibb.co/G4yZWXCx/IMG-3015.jpg"></div>
+            <div class="card"><img src="https://i.ibb.co/DDwZthMt/IMG-3014.jpg"></div> </div>
+
+        <div class="controls">
+            <button class="btn btn-cross" onclick="swipeLeft()">✖</button>
+            <button class="btn btn-star" onclick="toggleShop()">★</button>
+            <button class="btn btn-heart" id="heart-btn" onclick="swipeRight()">❤️</button>
+        </div>
+    </div>
+
+    <div id="shopping-overlay">
+        <div id="shopping-list">
+            <h2 style="text-align: center; color: #f5576c; margin-bottom: 15px;">Ваш вибір</h2>
+            <div class="grid-container" id="grid">
+                <div class="product-card"><img src="https://i.ibb.co/cSg94Wjs/IMG-3006.jpg"><h4>Макарон "Ніжність"</h4><p>45 ₴</p></div>
+                <div class="product-card"><img src="https://i.ibb.co/wrNW0jmM/IMG-3007.jpg"><h4>Ягідний тарт</h4><p>65 ₴</p></div>
+                <div class="product-card"><img src="https://i.ibb.co/R42dLkzV/IMG-3009.jpg"><h4>Шоколадний мус</h4><p>80 ₴</p></div>
+                <div class="product-card"><img src="https://i.ibb.co/V0jW0C8G/IMG-3010.jpg"><h4>Червоний оксамит</h4><p>95 ₴</p></div>
+                <div class="product-card"><img src="https://i.ibb.co/mFX1hPNK/IMG-3011.jpg"><h4>Крем-десерт</h4><p>70 ₴</p></div>
+                <div class="product-card"><img src="https://i.ibb.co/TFdyw8R/IMG-3013.jpg"><h4>Фруктовий мікс</h4><p>55 ₴</p></div>
+                <div class="product-card"><img src="https://i.ibb.co/vCMFj12H/IMG-3003.jpg"><h4>Мусове тістечко</h4><p>85 ₴</p></div>
+                <div class="product-card"><img src="https://i.ibb.co/n85GbMgX/IMG-3008.jpg"><h4>Лимонний пай</h4><p>60 ₴</p></div>
+                <div class="product-card"><img src="https://i.ibb.co/k6m70C9G/IMG-3012.jpg"><h4>Карамельний чізкейк</h4><p>90 ₴</p></div>
+            </div>
+            <button class="btn-insights" onclick="runFinalAnimation()">GET INSIGHTS</button>
+        </div>
+    </div>
+
+    <div class="dessert-box" id="final-box"><span class="checkmark" id="final-check">✓</span></div>
+    <div id="confetti-container"></div>
+
+    <script>
+        // Свайп Вправо (Like)
+        function swipeRight() {
+            const cards = document.querySelectorAll('.card');
+            if (cards.length === 0) return;
+            const topCard = cards[cards.length - 1];
+            
+            const heartBtn = document.getElementById('heart-btn');
+            heartBtn.classList.add('heart-pulse');
+            setTimeout(() => heartBtn.classList.remove('heart-pulse'), 400);
+
+            topCard.style.transform = 'translateX(500px) rotate(30deg)';
+            topCard.style.opacity = '0';
+            setTimeout(() => topCard.remove(), 500);
+        }
+
+        // Свайп Вліво (Pass)
+        function swipeLeft() {
+            const cards = document.querySelectorAll('.card');
+            if (cards.length === 0) return;
+            const topCard = cards[cards.length - 1];
+
+            document.getElementById('main-body').classList.add('flash-red');
+            setTimeout(() => document.getElementById('main-body').classList.remove('flash-red'), 500);
+
+            topCard.style.transform = 'translateX(-500px) rotate(-30deg)';
+            topCard.style.opacity = '0';
+            setTimeout(() => topCard.remove(), 500);
+        }
+
+        // Відкрити/Закрити список покупок
+        function toggleShop() {
+            const overlay = document.getElementById('shopping-overlay');
+            overlay.style.display = 'flex';
+        }
+
+        // Фінальна анімація замовлення
+        function runFinalAnimation() {
+            const overlay = document.getElementById('shopping-overlay');
+            const box = document.getElementById('final-box');
+            const check = document.getElementById('final-check');
+            
+            overlay.style.display = 'none';
+            
+            // Поява коробки
+            box.style.transition = 'transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+            box.style.transform = 'translate(-50%, -50%) scale(1)';
+
+            setTimeout(() => {
+                check.style.transition = 'opacity 0.3s';
+                check.style.opacity = '1';
+                createConfetti();
+            }, 700);
+        }
+
+        // Функція створення конфетті
+        function createConfetti() {
+            const colors = ['#ff7675', '#fdcb6e', '#55efc4', '#a29bfe', '#fab1a0'];
+            const container = document.getElementById('confetti-container');
+            
+            for (let i = 0; i < 60; i++) {
+                const conf = document.createElement('div');
+                conf.style.position = 'absolute';
+                conf.style.width = '10px';
+                conf.style.height = '10px';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = '-20px';
+                conf.style.borderRadius = i % 2 === 0 ? '50%' : '0';
+                container.appendChild(conf);
+
+                const animation = conf.animate([
+                    { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+                    { transform: `translateY(100vh) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+                ], {
+                    duration: 2000 + Math.random() * 3000,
+                    easing: 'ease-out'
+                });
+
+                animation.onfinish = () => conf.remove();
+            }
+        }
+    </script>
+</body>
+</html>
